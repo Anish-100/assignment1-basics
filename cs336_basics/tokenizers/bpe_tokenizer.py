@@ -58,16 +58,13 @@ def take_most_freq_byte(byte_pair_map, special_tokens):
                 max_key = key
     return max_key
 
-def _get_corpus(raw_text):
+def _get_corpus(raw_text,special_tokens):
     ''' Takes in a raw scanner object obtained from doing re.finditer() and replaces 
     returns all the text it gets from it. '''
     filtered_text = pre_tokenize(raw_text)
     text_list = []
     for i in filtered_text:
         text_list.append(i.group())
-    return text_list
-    
-def _get_vocab(text_list:Counter, special_tokens=[]):
     final_byte_text = Counter()
     for word in text_list:
         final_byte_text[tuple(bytes([x]) for x in str.encode(word))]+=1
@@ -81,31 +78,35 @@ def _encode_tokens(tokens)->list:
         res.add(tuple(bytes([x]) for x in str.encode(token)))
     return res
 
-def create_inital_vocab_and_corpus(input_path, special_tokens=[]):
+def create_initial_vocab_and_corpus(input_path, special_tokens=[]):
     ''' 
     Taking a path and special tokens, returns corpus and vocab
     Corpus: all words returned from pretokenizer
-    Vocab: Returns a counter of of byte-words
     '''
-    corpus = _get_corpus(get_file_text(input_path))
+    corpus = _get_corpus(get_file_text(input_path), special_tokens)
+    vocab = {i: bytes([i]) for i in range(256)}
 
-    vocab = _get_vocab(corpus, special_tokens)
+    for i,tok in enumerate(special_tokens):
+        vocab[256+i] = str.encode(tok)
+    return corpus,vocab
 
-    return vocab, corpus
 
-
-def run(input_path: str =None, vocab_size: int = 15, special_tokens: list[str] = []):
-    vocab, _ = create_inital_vocab_and_corpus(input_path, special_tokens)
-
+def run(input_path: str =None, vocab_size: int = 0, special_tokens: list[str] = []):
+    corpus, vocab = create_initial_vocab_and_corpus(input_path, special_tokens)
+    merges = []
     enc_tokens = _encode_tokens(special_tokens)
-    while len(vocab) != vocab_size:
-        byte_pair_map  = get_byte_pair_map(vocab, enc_tokens)
+    count = len(vocab)
+    while count < vocab_size:
+        byte_pair_map  = get_byte_pair_map(corpus, enc_tokens)
         most_common_pair = take_most_freq_byte(byte_pair_map,enc_tokens)
-        #print(most_common_pair)
-        tmp = replace_most_common_byte(most_common_pair,vocab,enc_tokens)
+        vocab[count] = b''.join(most_common_pair)
+        count+=1
+        merges.append(most_common_pair)
+        tmp = replace_most_common_byte(most_common_pair,corpus,enc_tokens)
         if tmp is None:
             break
-        vocab = tmp
+        corpus = tmp
+    return vocab,merges
 
 if __name__ == '__main__':
     run('cs336_basics/tokenizers/example_2.txt',special_tokens=['<|endoftext|>'])
