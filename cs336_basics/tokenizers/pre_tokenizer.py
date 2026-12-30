@@ -7,7 +7,7 @@ PAT = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s
 
 
 def pre_tokenize(words,special_tokens)-> Iterable:
-    ''' Uses regex to pre-tokenize words'''
+    ''' Uses regex to pre-tokenize words and removes special tokens from the corpus'''
     pat2 = '|'.join([re.escape(x) for x in special_tokens])
     
     removed_special = re.split(pat2, words)
