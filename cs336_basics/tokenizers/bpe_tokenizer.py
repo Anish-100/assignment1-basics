@@ -2,6 +2,7 @@ from cs336_basics.tokenizers.pre_tokenizer import pre_tokenize, get_file_text
 from collections import Counter
 import resource
 import time 
+import sys
 
 def update_word(pair, word):
     ''' Replaces the word with the pair given. '''
@@ -147,12 +148,22 @@ def run(input_path: str =None, vocab_size: int = 300, special_tokens: list[str] 
 if __name__ == '__main__':
 
     start = time.perf_counter()
-
-    res = run('cs336_basics/tokenizers/example_2.txt',vocab_size = 400, special_tokens=['<|endoftext|>','<|endofthinking|>'])
+    file_path = ""
+    vocab_size = 0
+    special_tokens = []
+    if len(sys.argv)  >= 2:
+        file_path = sys.argv[1]
+    if len(sys.argv)  >= 3:
+        vocab_size = int(sys.argv[2])
+    if len(sys.argv) >=4:
+        for i in range(3,len(sys.argv)):
+            special_tokens.append(sys.argv[i])
+    res = run(file_path, vocab_size, special_tokens)
     elapsed = time.perf_counter() - start
     print(res[0])
     print(res[1])
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    print(f"Peak: {peak / 1024**2:.2f} GB")  # ru_maxrss is in KB on Linux
+    divisor = 1024**3 if sys.platform == "darwin" else 1024**2  # bytes on macOS, KB on Linux
+    print(f"Peak: {peak / divisor:.2f} GB")
     print(f"Time: {elapsed:.2f} s")
 
